@@ -1,0 +1,87 @@
+.\" shorthand for double quote that works everywhere.
+.ds q \N'34'
+.TH WILDCAT __drivermansuffix__ __vendorversion__
+.SH NAME
+wildcat \- 3Dlabs Wildcat Realizm video driver
+.SH SYNOPSIS
+.nf
+.B "Section \*qDevice\*q"
+.BI "  Identifier \*q"  devname \*q
+.B  "  Driver \*qwildcat\*q"
+\ \ ...
+.B EndSection
+.fi
+.SH DESCRIPTION
+.B wildcat
+is an __xservername__ driver for the 3Dlabs Wildcat Realizm family of
+workstation graphics cards \- the P20, P25 and U21/U22 (scalable) parts, as
+found on the Realizm 100, 200, 400, 500, 600 and 800 boards.
+.PP
+The driver does native mode setting, supports RandR 1.2 with one CRTC and
+output per display head, drives the external DVI transmitters over the board
+serial bus, reads EDID natively per head, provides a hardware cursor including
+ARGB cursors, accelerates 2D through EXA or, where the server still has it,
+XAA, and provides XVideo on the hardware overlay channel.
+.PP
+There is no public register documentation for this silicon.  The driver is
+built from a reverse engineering of the vendor's Linux driver binaries,
+cross-checked against 3Dlabs' own P9/P10 documentation; see the
+.B docs/
+directory in the source distribution.
+.SH SUPPORTED HARDWARE
+.B wildcat
+supports PCI ids 3d3d:002c (P20), 3d3d:0030 (U21/U22) and 3d3d:0032 (P25).
+The board is identified more precisely by its subsystem id.
+.PP
+A dual-VPU board such as the Realizm 800 repeats the whole register sub-region
+map per unit and therefore presents
+.B four
+display heads rather than two.
+.SH CONFIGURATION DETAILS
+The card is 32 bits per pixel only.  The
+.B DefaultDepth
+must be 24; shallower depths do not work.
+.SH SUPPORTED OPTIONS
+.TP
+.BI "Option \*qAccelMethod\*q \*q" string \*q
+Select the acceleration backend, either
+.B exa
+or
+.BR xaa .
+The default is EXA.  XAA is only available where the X server still ships
+.IR xaa.h ;
+it was removed upstream in Xorg 1.13.
+.TP
+.BI "Option \*qNoAccel\*q \*q" boolean \*q
+Disable 2D acceleration entirely.  Default: off.
+.TP
+.BI "Option \*qHWCursor\*q \*q" boolean \*q
+Use the hardware cursor.  Default: on.
+.TP
+.BI "Option \*qSWCursor\*q \*q" boolean \*q
+Force the software cursor.  Default: off.
+.TP
+.BI "Option \*qNoXv\*q \*q" boolean \*q
+Disable the XVideo overlay adaptor.  Default: off.
+.TP
+.BI "Option \*qVideoKey\*q \*q" integer \*q
+Colour key used by the XVideo overlay.  Default: 0x000101fe.
+.SH DVI OUTPUTS
+The DVI transmitters are external parts \- TI TFP410 or Silicon Image SiI164 on
+single-link boards, an SiI1178 pair on dual-link boards \- reached over a
+board-wide serial bus that they share with the board EEPROM controller and a
+PCA9557 expander.  The expander muxes that bus between the two heads.
+.PP
+On a dual-link board the driver switches to dual link above a
+165 MHz dot clock, provided the transmitter reports the second channel present.
+.SH XVIDEO
+The adaptor is an overlay, not a texture blit: the hardware has a real overlay
+scanout channel per head with its own base address, stride, format, extent and
+colour key.  YUY2 and UYVY are accepted, double buffered.  Because no surface on
+this chip is linear, incoming packed 4:2:2 frames are scattered into the
+tiled, plane-separated layout on upload.
+.SH "SEE ALSO"
+__xservername__(__appmansuffix__), __xconfigfile__(__filemansuffix__),
+Xserver(__appmansuffix__), X(__miscmansuffix__)
+.SH AUTHORS
+René Rebe <rene@exactco.de>
